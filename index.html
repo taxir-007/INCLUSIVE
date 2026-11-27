@@ -754,7 +754,7 @@
         let currentLesson = null;
         let currentSourceText = '';
         let currentGenerationMode = 'parser'; // 'ai' | 'parser'
-        let geminiApiKey = 'AQ.Ab8RN6LKc78C6Szv-dqsczMFoQQzEMhlSNz3GBl_nlmA8Er1Lw';
+        let geminiApiKey = '';
         let currentStage = 0;
         let boardScaleLevel = 0; // 0 = normal, 1 = large, 2 = xlarge
         
@@ -802,9 +802,9 @@
 
         function initApiKeyState() {
             try {
-                geminiApiKey = localStorage.getItem('ksp_live_gemini_key') || 'AQ.Ab8RN6LKc78C6Szv-dqsczMFoQQzEMhlSNz3GBl_nlmA8Er1Lw';
+                geminiApiKey = localStorage.getItem('ksp_live_gemini_key') || 'AQ.Ab8RN6KmI0t7zZx01lWsZGlfx2dbad-lmlS5B1Az3mPlUyYFTQ';
             } catch (_) {
-                geminiApiKey = '';
+                geminiApiKey = 'AQ.Ab8RN6KmI0t7zZx01lWsZGlfx2dbad-lmlS5B1Az3mPlUyYFTQ';
             }
             updateApiStatusIndicator();
         }
