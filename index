@@ -1,0 +1,1840 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>INCLUSIVE — урок без барьеров </title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Mammoth.js для мгновенного чтения .docx файлов прямо в браузере -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#EEF2FF',
+                            100: '#E0E7FF',
+                            500: '#6366F1',
+                            600: '#4F46E5',
+                            700: '#4338CA',
+                        },
+                        teal: {
+                            50: '#F0FDFA',
+                            500: '#14B8A6',
+                            600: '#0D9488',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #F8FAFC;
+            color: #0F172A;
+            font-family: 'Inter', system-ui, sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* 3D переворот для флеш-карточек */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.55s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 1rem;
+        }
+        .flip-card-back {
+            transform: rotateY(180deg);
+        }
+
+        /* Плавное появление контента */
+        .fade-in {
+            animation: fadeIn 0.28s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Масштабирование текста для режима интерактивной доски */
+        .board-scale-normal { font-size: 1rem; }
+        .board-scale-large { font-size: 1.2rem; }
+        .board-scale-xlarge { font-size: 1.4rem; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-brand-100 selection:text-brand-700">
+
+    <!-- ВЕРХНЯЯ ПАНЕЛЬ НАВИГАЦИИ -->
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <!-- Логотип -->
+            <div class="flex items-center gap-2.5 cursor-pointer" onclick="resetToUpload()">
+                <div class="w-9 h-9 rounded-xl bg-brand-600 flex items-center justify-center text-white shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>
+                    </svg>
+                </div>
+                <div>
+                    <span class="font-extrabold text-lg tracking-tight text-slate-900">INCLUSIVE <span class="text-brand-600">- урок без барьеров</span></span>
+                    <span class="hidden sm:inline-block ml-2 text-xs font-medium px-2 py-0.5 rounded-full bg-teal-50 text-teal-600 border border-teal-200/70" data-i18n="badgeEdTech">EdTech Конструктор</span>
+                </div>
+            </div>
+
+            <!-- Правая часть: Инструменты доски (если урок открыт) + Переключатель языка -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Кнопка "Новый КСП" (видна только в режиме урока) -->
+                <button id="btnNewKsp" onclick="resetToUpload()" class="hidden items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/70 rounded-xl transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                    <span data-i18n="newKsp">Новый КСП</span>
+                </button>
+
+                <!-- Кнопка настроек Gemini API -->
+                <button onclick="openApiModal()" id="btnApiSettings" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-xl border transition bg-white text-slate-700 border-slate-200 hover:border-brand-400">
+                    <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                    <span data-i18n="btnApiKey">API ключ</span>
+                </button>
+
+                <!-- Переключатель RU / ҚАЗ -->
+                <div class="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200/80" role="group" aria-label="Language switch">
+                    <button id="langRu" onclick="setLanguage('ru')" class="px-3 py-1 text-xs sm:text-sm font-semibold rounded-lg transition-all bg-white text-brand-600 shadow-sm">
+                        RU
+                    </button>
+                    <button id="langKz" onclick="setLanguage('kz')" class="px-3 py-1 text-xs sm:text-sm font-semibold rounded-lg transition-all text-slate-500 hover:text-slate-800">
+                        ҚАЗ
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- УВЕДОМЛЕНИЯ (Вместо alert) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+    <!-- ОСНОВНОЙ КОНТЕЙНЕР -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10">
+
+        <!-- ========================================================= -->
+        <!-- ЭКРАН 1: ЗАГРУЗКА КСП / ҚМЖ И ДЕМО-ПРЕСЕТЫ                -->
+        <!-- ========================================================= -->
+        <section id="uploadScreen" class="fade-in max-w-4xl mx-auto">
+            <!-- Заголовок Hero -->
+            <div class="text-center mb-8 sm:mb-10">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 text-brand-700 text-xs font-semibold mb-4 border border-brand-100">
+                    <span class="w-2 h-2 rounded-full bg-brand-600 animate-pulse"></span>
+                    <span data-i18n="heroTag">Мгновенная трансформация документов учителя</span>
+                </div>
+                <h1 class="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mb-3" data-i18n="heroTitle">
+                    Превратите ваш КСП (.docx) в интерактивный урок с глубоким ИИ-анализом
+                </h1>
+                <p class="text-slate-600 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed" data-i18n="heroSubtitle">
+                    Загрузите краткосрочный план урока в формате Word — система вдумчиво разберет таблицы, цели обучения и задания, создаст карточки терминов, тесты с дескрипторами и интерактивную рефлексию для доски.
+                </p>
+            </div>
+
+            <!-- Карточка загрузки файла -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-8 mb-6">
+                <!-- Зона Drag & Drop -->
+                <div id="dropZone" onclick="document.getElementById('fileInput').click()" 
+                     class="border-2 border-dashed border-slate-300 hover:border-brand-500 hover:bg-brand-50/30 rounded-2xl p-8 sm:p-10 text-center cursor-pointer transition-all group">
+                    <input type="file" id="fileInput" accept=".docx,.txt" class="hidden" onchange="handleFileSelect(event)">
+                    
+                    <div class="w-14 h-14 rounded-2xl bg-brand-50 text-brand-600 group-hover:scale-105 transition-transform flex items-center justify-center mx-auto mb-4">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m6.75 12l-3-3m0 0l-3 3m3-3v6m-1.5-15H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
+                        </svg>
+                    </div>
+
+                    <p class="text-base sm:text-lg font-bold text-slate-800 mb-1" data-i18n="dropTitle">
+                        Перетащите файл КСП / ҚМЖ (.docx) сюда или нажмите для выбора
+                    </p>
+                    <p class="text-xs sm:text-sm text-slate-500" data-i18n="dropHint">
+                        Поддерживаются стандартные таблицы и текстовые шаблоны Microsoft Word (.docx)
+                    </p>
+                </div>
+
+                <!-- Переключатель: Вставить текст вручную -->
+                <div class="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-100">
+                    <button type="button" onclick="togglePasteBox()" class="text-sm font-medium text-slate-600 hover:text-brand-600 flex items-center gap-1.5 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/></svg>
+                        <span data-i18n="pasteToggle">Или вставьте текст КСП вручную</span>
+                    </button>
+
+                    <span class="text-xs text-slate-400" data-i18n="privacyNote">Обработка происходит прямо в браузере с помощью ИИ</span>
+                </div>
+
+                <!-- Скрытое поле для вставки текста -->
+                <div id="pasteContainer" class="hidden mt-4 fade-in">
+                    <textarea id="rawKspTextarea" rows="5" class="w-full rounded-xl border border-slate-300 p-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500" placeholder="Вставьте сюда текст вашего краткосрочного плана урока (Тема, Цели обучения, Ход урока, Дескрипторы)..."></textarea>
+                    <div class="mt-3 flex justify-end">
+                        <button onclick="processPastedText()" class="px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-2">
+                            <span data-i18n="btnGenerateFromText">Сгенерировать урок</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- БЛОК ДЕМО-ПРИМЕРОВ В 1 КЛИК (Для презентации на конкурсе) -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500" data-i18n="demoSectionTitle">
+                            Демо-примеры для мгновенного теста (в 1 клик)
+                        </h2>
+                    </div>
+                    <span class="text-xs font-medium text-teal-600 bg-teal-50 px-2.5 py-1 rounded-lg" data-i18n="demoReadyBadge">Готово к показу</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Демо 1: Русский язык (Биология 8 класс) -->
+                    <div onclick="loadDemoPreset('ru_bio')" class="group p-4 rounded-xl border border-slate-200 hover:border-brand-500 hover:bg-brand-50/40 cursor-pointer transition-all flex items-start gap-3.5">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 font-bold text-sm">
+                            RU
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="text-xs font-semibold text-brand-600">Биология • 8 класс</span>
+                            </div>
+                            <h3 class="font-bold text-slate-900 text-sm sm:text-base group-hover:text-brand-700 transition truncate">
+                                Строение и функции сердца человека
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-1 line-clamp-2">
+                                Полный КСП с целями обучения 8.1.3.1, флеш-карточками камер сердца, тестом ФО и дескрипторами.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Демо 2: Казахский язык (Қазақстан тарихы 8 сынып) -->
+                    <div onclick="loadDemoPreset('kz_hist')" class="group p-4 rounded-xl border border-slate-200 hover:border-teal-500 hover:bg-teal-50/40 cursor-pointer transition-all flex items-start gap-3.5">
+                        <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0 font-bold text-sm">
+                            ҚАЗ
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="text-xs font-semibold text-teal-600">Қазақстан тарихы • 8-сынып</span>
+                            </div>
+                            <h3 class="font-bold text-slate-900 text-sm sm:text-base group-hover:text-teal-700 transition truncate">
+                                Абылай ханның ішкі және сыртқы саясаты
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-1 line-clamp-2">
+                                8.3.1.2 оқу мақсаты бойынша ҚМЖ: терминдер картасы, ҚБ тест тапсырмалары және «Бағдаршам» рефлексиясы.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- ЭКРАН 2: ИНДИКАТОР ЗАГРУЗКИ И ПОЭТАПНОЙ ОБРАБОТКИ ИИ      -->
+        <!-- ========================================================= -->
+        <section id="loadingScreen" class="hidden max-w-xl mx-auto py-12 fade-in">
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-600">
+                        <span class="w-2.5 h-2.5 rounded-full bg-brand-600 animate-ping"></span>
+                        <span data-i18n="deepModeBadge">Режим глубокого анализа (15–30 сек)</span>
+                    </span>
+                    <span id="loadingPercent" class="font-mono text-sm font-extrabold text-brand-600">10%</span>
+                </div>
+
+                <!-- Прогресс-бар -->
+                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mb-5">
+                    <div id="loadingProgressBar" style="width: 10%" class="h-full bg-brand-600 rounded-full transition-all duration-700"></div>
+                </div>
+
+                <h3 class="text-lg sm:text-xl font-bold text-slate-900 mb-1.5" data-i18n="loadingTitle">Вдумчиво анализируем ваш КСП...</h3>
+                <p id="loadingStepText" class="text-sm text-slate-600 mb-6" data-i18n="loadingStep1">Шаг 1/4: Разбираем таблицы документа и выделяем методическую структуру</p>
+
+                <!-- Чек-лист этапов размышления ИИ -->
+                <div class="space-y-2.5 text-left bg-slate-50 rounded-xl p-4 border border-slate-200/80 text-xs sm:text-sm">
+                    <div id="aiStepItem0" class="flex items-center gap-2.5 font-semibold text-brand-700">
+                        <span class="step-icon w-5 h-5 rounded-full bg-brand-600 text-white flex items-center justify-center text-[11px]">1</span>
+                        <span data-i18n="stepCheck1">Структурирование таблиц и целей обучения (ОМ / ЦО)</span>
+                    </div>
+                    <div id="aiStepItem1" class="flex items-center gap-2.5 text-slate-400">
+                        <span class="step-icon w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[11px]">2</span>
+                        <span data-i18n="stepCheck2">Проработка этапа «Вызов» и ключевых терминов (флеш-карточек)</span>
+                    </div>
+                    <div id="aiStepItem2" class="flex items-center gap-2.5 text-slate-400">
+                        <span class="step-icon w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[11px]">3</span>
+                        <span data-i18n="stepCheck3">Составление заданий ФО/ҚБ с проверкой по дескрипторам</span>
+                    </div>
+                    <div id="aiStepItem3" class="flex items-center gap-2.5 text-slate-400">
+                        <span class="step-icon w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[11px]">4</span>
+                        <span data-i18n="stepCheck4">Методическая проверка качества и сборка доски</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- ЭКРАН 3: ИНТЕРАКТИВНЫЙ УРОК (РЕЖИМ ИНТЕРАКТИВНОЙ ДОСКИ)   -->
+        <!-- ========================================================= -->
+        <section id="lessonScreen" class="hidden fade-in board-scale-normal">
+            
+            <!-- ПАНЕЛЬ УПРАВЛЕНИЯ УРОКОМ (Таймер, Размер шрифта, До/После) -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 mb-5 shadow-sm">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <!-- Метаданные урока -->
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                        <span id="lessonSubjectBadge" class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-brand-50 text-brand-700 border border-brand-100">
+                            Предмет • Класс
+                        </span>
+                        <span id="generationModeBadge" class="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            AI
+                        </span>
+                        <button onclick="openSourceModal()" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+                                <span data-i18n="btnCompareSource">Исходный КСП (До / После)</span>
+                            </button>
+                        </div>
+                        <h1 id="lessonTitle" class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug">
+                            Тема урока
+                        </h1>
+                    </div>
+
+                    <!-- Инструменты учителя для интерактивной доски -->
+                    <div class="flex flex-wrap items-center gap-2 sm:gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-100">
+                        <!-- Таймер урока -->
+                        <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+                            <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            <span id="timerDisplay" class="font-mono font-bold text-sm text-slate-800 w-12 text-center">03:00</span>
+                            <button onclick="toggleTimer()" id="btnTimerToggle" class="p-1 rounded-lg bg-brand-600 text-white hover:bg-brand-700 transition" title="Старт / Пауза">
+                                <svg id="iconPlay" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                                <svg id="iconPause" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                            </button>
+                            <button onclick="setTimerPreset(180)" class="text-xs font-medium text-slate-500 hover:text-slate-800 px-1" title="Сброс на 3 мин">3м</button>
+                            <button onclick="setTimerPreset(300)" class="text-xs font-medium text-slate-500 hover:text-slate-800 px-1" title="5 мин">5м</button>
+                        </div>
+
+                        <!-- Масштаб текста (A- / A+) -->
+                        <div class="flex items-center bg-slate-50 border border-slate-200 rounded-xl p-1">
+                            <button onclick="changeBoardScale(-1)" class="px-2 py-1 text-xs font-bold text-slate-600 hover:text-slate-900 rounded-lg hover:bg-white transition" title="Уменьшить шрифт">A-</button>
+                            <button onclick="changeBoardScale(1)" class="px-2 py-1 text-xs font-bold text-slate-600 hover:text-slate-900 rounded-lg hover:bg-white transition" title="Увеличить шрифт для доски">A+</button>
+                        </div>
+
+                        <!-- Полноэкранный режим -->
+                        <button onclick="toggleFullScreen()" class="p-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-slate-600 hover:text-slate-900 transition" title="На весь экран">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15"/></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Плашка: Цели обучения (Сворачиваемая) -->
+                <div class="mt-4 pt-3 border-t border-slate-100">
+                    <div class="flex items-start gap-2.5 bg-brand-50/60 border border-brand-100 rounded-xl p-3">
+                        <span class="px-2 py-0.5 rounded-md bg-brand-600 text-white text-xs font-bold shrink-0 mt-0.5" data-i18n="objectivesLabel">
+                            Цели обучения
+                        </span>
+                        <p id="lessonObjectives" class="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed">
+                            8.1.3.1 описывать строение сердца и кровеносных сосудов
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- НАВИГАЦИЯ ПО ЭТАПАМ УРОКА (4 Этапа КСП/ҚМЖ) -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 mb-6">
+                <button onclick="switchStage(0)" id="tabStage0" class="stage-tab p-3 sm:p-3.5 rounded-2xl border text-left transition-all bg-brand-600 text-white border-brand-600 shadow-sm">
+                    <div class="text-[11px] font-semibold opacity-80 uppercase tracking-wider" data-i18n="stage1Step">Этап 1 • Вызов</div>
+                    <div class="font-bold text-sm sm:text-base mt-0.5 truncate" data-i18n="stage1Title">Начало урока</div>
+                </button>
+
+                <button onclick="switchStage(1)" id="tabStage1" class="stage-tab p-3 sm:p-3.5 rounded-2xl border text-left transition-all bg-white text-slate-700 border-slate-200 hover:border-brand-300">
+                    <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider" data-i18n="stage2Step">Этап 2 • Теория</div>
+                    <div class="font-bold text-sm sm:text-base mt-0.5 truncate" data-i18n="stage2Title">Осмысление</div>
+                </button>
+
+                <button onclick="switchStage(2)" id="tabStage2" class="stage-tab p-3 sm:p-3.5 rounded-2xl border text-left transition-all bg-white text-slate-700 border-slate-200 hover:border-brand-300">
+                    <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider" data-i18n="stage3Step">Этап 3 • ФО / ҚБ</div>
+                    <div class="font-bold text-sm sm:text-base mt-0.5 truncate" data-i18n="stage3Title">Практика и тест</div>
+                </button>
+
+                <button onclick="switchStage(3)" id="tabStage3" class="stage-tab p-3 sm:p-3.5 rounded-2xl border text-left transition-all bg-white text-slate-700 border-slate-200 hover:border-brand-300">
+                    <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider" data-i18n="stage4Step">Этап 4 • Итог</div>
+                    <div class="font-bold text-sm sm:text-base mt-0.5 truncate" data-i18n="stage4Title">Рефлексия</div>
+                </button>
+            </div>
+
+            <!-- РАБОЧАЯ ОБЛАСТЬ ТЕКУЩЕГО ЭТАПА УРОКА -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-8 shadow-sm min-h-[340px] flex flex-col justify-between">
+                <div id="stageInner" class="fade-in"></div>
+
+                <!-- Нижняя навигация между этапами -->
+                <div class="mt-8 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+                    <button id="btnPrevStage" onclick="switchStage(currentStage - 1)" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm font-semibold transition flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/></svg>
+                        <span data-i18n="btnPrev">Назад</span>
+                    </button>
+
+                    <div class="flex items-center gap-2">
+                        <span class="dot-ind w-6 h-2.5 rounded-full bg-brand-600 transition-all"></span>
+                        <span class="dot-ind w-2.5 h-2.5 rounded-full bg-slate-200 transition-all"></span>
+                        <span class="dot-ind w-2.5 h-2.5 rounded-full bg-slate-200 transition-all"></span>
+                        <span class="dot-ind w-2.5 h-2.5 rounded-full bg-slate-200 transition-all"></span>
+                    </div>
+
+                    <button id="btnNextStage" onclick="switchStage(currentStage + 1)" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm transition flex items-center gap-1.5">
+                        <span data-i18n="btnNext">Следующий этап</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- МОДАЛЬНОЕ ОКНО: НАСТРОЙКА GEMINI API КЛЮЧА -->
+    <div id="apiModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 max-w-lg w-full flex flex-col shadow-xl fade-in">
+            <div class="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="font-bold text-slate-900" data-i18n="apiModalTitle">Настройка Gemini API</h3>
+                <button onclick="closeApiModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="p-5 space-y-3">
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed" data-i18n="apiModalDesc">
+                    Укажите ключ Gemini API для глубокого анализа текста КСП/ҚМЖ. Если ключ не задан или сеть недоступна, сработает умный парсер, который извлекает реальные тезисы, термины и задания из вашего текста.
+                </p>
+                <input type="password" id="geminiApiKeyInput" placeholder="AIzaSy..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-500">
+            </div>
+            <div class="p-4 border-t border-slate-200 flex items-center justify-between gap-2">
+                <button onclick="clearGeminiApiKey()" class="px-3.5 py-2 text-xs sm:text-sm font-medium text-rose-600 hover:bg-rose-50 rounded-xl transition" data-i18n="btnClearKey">
+                    Очистить
+                </button>
+                <div class="flex items-center gap-2">
+                    <button onclick="closeApiModal()" class="px-4 py-2 text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition" data-i18n="btnClose">
+                        Закрыть
+                    </button>
+                    <button onclick="saveGeminiApiKey()" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold rounded-xl transition" data-i18n="btnSaveKey">
+                        Сохранить
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: СРАВНЕНИЕ "ДО / ПОСЛЕ" (ИСХОДНЫЙ ТЕКСТ КСП) -->
+    <div id="sourceModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full max-h-[80vh] flex flex-col shadow-xl fade-in">
+            <div class="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-teal-500"></span>
+                    <h3 class="font-bold text-slate-900" data-i18n="modalSourceTitle">Исходный текст документа КСП / ҚМЖ</h3>
+                </div>
+                <button onclick="closeSourceModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="p-5 overflow-y-auto text-xs sm:text-sm text-slate-600 whitespace-pre-wrap font-mono bg-slate-50 leading-relaxed" id="sourceTextContent">
+            </div>
+            <div class="p-4 border-t border-slate-200 flex justify-end">
+                <button onclick="closeSourceModal()" class="px-4 py-2 bg-slate-900 text-white text-sm font-semibold rounded-xl hover:bg-slate-800 transition" data-i18n="btnClose">
+                    Закрыть
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. СЛОВАРЬ ЛОКАЛИЗАЦИИ (Двуязычный интерфейс RU / ҚАЗ)
+        // =========================================================================
+        const I18N = {
+            ru: {
+                badgeEdTech: "EdTech Конструктор",
+                newKsp: "Новый КСП",
+                btnApiKey: "API ключ",
+                apiModalTitle: "Настройка Gemini API",
+                apiModalDesc: "Укажите ключ Gemini API для глубокого анализа текста КСП/ҚМЖ. Если ключ не задан или сеть недоступна, сработает умный парсер, который извлекает реальные тезисы, термины и задания из вашего текста.",
+                btnClearKey: "Очистить",
+                btnSaveKey: "Сохранить",
+                apiSavedToast: "API ключ сохранён",
+                apiClearedToast: "API ключ удалён — используется умный текстовый парсер",
+                modeAi: "Gemini Deep AI • Глубокий разбор КСП",
+                modeParser: "Локальный парсер (укажите API ключ для ИИ)",
+                deepModeBadge: "Режим глубокого анализа (15–30 сек)",
+                heroTag: "Глубокий методический анализ документов учителя",
+                heroTitle: "Превратите ваш КСП (.docx) в интерактивный урок с глубоким ИИ-анализом",
+                heroSubtitle: "Загрузите краткосрочный план урока в формате Word — система вдумчиво разберет таблицы, цели обучения и задания, создаст карточки терминов, тесты с дескрипторами и интерактивную рефлексию для доски.",
+                dropTitle: "Перетащите файл КСП / ҚМЖ (.docx) сюда или нажмите для выбора",
+                dropHint: "Поддерживаются стандартные таблицы и текстовые шаблоны Microsoft Word (.docx)",
+                pasteToggle: "Или вставьте текст КСП вручную",
+                privacyNote: "Многоэтапный ИИ-анализ структуры КСП прямо в браузере",
+                btnGenerateFromText: "Глубоко проанализировать и создать урок",
+                demoSectionTitle: "Демо-примеры для мгновенного теста (в 1 клик)",
+                demoReadyBadge: "Готово к показу",
+                loadingTitle: "Вдумчиво анализируем ваш КСП...",
+                loadingStep1: "Шаг 1/4: Разбираем таблицы документа и выделяем методическую структуру...",
+                loadingStep2: "Шаг 2/4: Формируем проблемный вопрос и карточки ключевых понятий...",
+                loadingStep3: "Шаг 3/4: Составляем проверочные задания ФО и дескрипторы по тексту КСП...",
+                loadingStep4: "Шаг 4/4: Проверяем точность формулировок и собираем интерактивный урок...",
+                stepCheck1: "Структурирование таблиц и целей обучения (ОМ / ЦО)",
+                stepCheck2: "Проработка этапа «Вызов» и ключевых терминов (флеш-карточек)",
+                stepCheck3: "Составление заданий ФО/ҚБ с проверкой по дескрипторам",
+                stepCheck4: "Методическая проверка качества и сборка доски",
+                aiFallbackNotice: "Не удалось связаться с Gemini API — показан базовый разбор текста. Проверьте API ключ вверху.",
+                btnCompareSource: "Исходный КСП (До / После)",
+                objectivesLabel: "Цели обучения",
+                stage1Step: "Этап 1 • Вызов",
+                stage1Title: "Начало урока",
+                stage2Step: "Этап 2 • Теория",
+                stage2Title: "Осмысление",
+                stage3Step: "Этап 3 • ФО / ҚБ",
+                stage3Title: "Практика и тест",
+                stage4Step: "Этап 4 • Итог",
+                stage4Title: "Рефлексия",
+                btnPrev: "Назад",
+                btnNext: "Следующий этап",
+                modalSourceTitle: "Исходный текст документа КСП / ҚМЖ",
+                btnClose: "Закрыть",
+                // Контентные метки внутри урока
+                warmupBadge: "Актуализация знаний • Приём «Вызов»",
+                revealAnswerBtn: "Показать ответ / подсказку для класса",
+                hideAnswerBtn: "Скрыть ответ",
+                theorySummaryTitle: "Ключевой конспект темы",
+                flashcardsHint: "Нажмите на карточку, чтобы перевернуть и проверить определение",
+                termLabel: "Термин",
+                defLabel: "Определение",
+                descriptorsBoxTitle: "Дескрипторы к заданию (ФО):",
+                quizProgress: "Вопрос",
+                quizScore: "Верных ответов:",
+                quizCorrectMsg: "Отлично! Дескриптор достигнут.",
+                quizWrongMsg: "Неверно. Обратите внимание на правильный вариант.",
+                reflectionTitle: "Интерактивный «Светофор» класса",
+                reflectionSub: "Нажимайте на карточки вместе с учениками у доски, чтобы зафиксировать обратную связь в конце урока:",
+                refGreen: "Всё понял, могу объяснить другим",
+                refYellow: "Понял основное, но есть вопросы",
+                refRed: "Тема сложная, нужна помощь учителя",
+                refReset: "Сбросить голоса",
+                timerDone: "Время вышло! Переходим к проверке.",
+                errEmptyText: "Пожалуйста, введите или загрузите текст КСП.",
+                errFileRead: "Не удалось прочитать файл. Убедитесь, что это корректный .docx документ."
+            },
+            kz: {
+                badgeEdTech: "EdTech Конструктор",
+                newKsp: "Жаңа ҚМЖ",
+                btnApiKey: "API кілті",
+                apiModalTitle: "Gemini API баптауы",
+                apiModalDesc: "ҚМЖ/КСП мәтінін терең талдау үшін Gemini API кілтін енгізіңіз. Кілт болмаса немесе желі қолжетімсіз болса, мәтіннен нақты тезистерді, терминдер мен тапсырмаларды алатын ақылды парсер іске қосылады.",
+                btnClearKey: "Тазалау",
+                btnSaveKey: "Сақтау",
+                apiSavedToast: "API кілті сақталды",
+                apiClearedToast: "API кілті өшірілді — ақылды мәтін парсері қолданылады",
+                modeAi: "Gemini Deep AI • ҚМЖ терең талдауы",
+                modeParser: "Жергілікті парсер (ЖИ үшін API кілтін енгізіңіз)",
+                deepModeBadge: "Терең талдау режимі (15–30 сек)",
+                heroTag: "Мұғалім құжаттарын терең әдістемелік талдау",
+                heroTitle: "ҚМЖ (.docx) файлын терең ЖИ-талдау арқылы интерактивті сабаққа айналдырыңыз",
+                heroSubtitle: "Word форматындағы қысқа мерзімді жоспарды жүктеңіз — жүйе кестелерді, оқу мақсаттары мен тапсырмаларды мұқият талдап, терминдер картасын, дескрипторлы тесттерді құрастырады.",
+                dropTitle: "ҚМЖ / КСП (.docx) файлын осында сүйреңіз немесе таңдау үшін басыңыз",
+                dropHint: "Microsoft Word (.docx) кестелері мен мәтіндік үлгілері қолдау табады",
+                pasteToggle: "Немесе ҚМЖ мәтінін қолмен енгізіңіз",
+                privacyNote: "ҚМЖ құрылымын браузерде көпкезеңді ЖИ-талдау",
+                btnGenerateFromText: "Терең талдау және сабақ құрастыру",
+                demoSectionTitle: "Лезде тексеруге арналған демо-үлгілер (1 басу арқылы)",
+                demoReadyBadge: "Көрсетуге дайын",
+                loadingTitle: "ҚМЖ құжатын мұқият талдаудамыз...",
+                loadingStep1: "1/4-қадам: Құжат кестелерін және оқу мақсаттарын құрылымдау...",
+                loadingStep2: "2/4-қадам: «Ой қозғау» сұрағы мен негізгі ұғымдар карточкаларын жасау...",
+                loadingStep3: "3/4-қадам: ҚМЖ мәтіні бойынша ҚБ тест тапсырмалары мен дескрипторлар құру...",
+                loadingStep4: "4/4-қадам: Әдістемелік дәлдікті тексеру және интерактивті тақтаны жинау...",
+                stepCheck1: "Кестелер мен оқу мақсаттарын (ОМ) құрылымдау",
+                stepCheck2: "«Ой қозғау» кезеңі мен негізгі терминдерді (флеш-карточкалар) әзірлеу",
+                stepCheck3: "Дескрипторлар бойынша ҚБ тапсырмаларын құрастыру",
+                stepCheck4: "Сапаны әдістемелік тексеру және тақтаны құрастыру",
+                aiFallbackNotice: "Gemini API-ге қосылу мүмкін болмады — мәтіннің базалық талдауы көрсетілді. Жоғарыдағы API кілтін тексеріңіз.",
+                btnCompareSource: "Бастапқы ҚМЖ (Дейін / Кейін)",
+                objectivesLabel: "Оқу мақсаттары",
+                stage1Step: "1-кезең • Ой қозғау",
+                stage1Title: "Сабақтың басы",
+                stage2Step: "2-кезең • Мағынаны тану",
+                stage2Title: "Сабақтың ортасы",
+                stage3Step: "3-кезең • ҚБ / ФО",
+                stage3Title: "Практика және тест",
+                stage4Step: "4-кезең • Қорытынды",
+                stage4Title: "Сабақтың соңы",
+                btnPrev: "Артқа",
+                btnNext: "Келесі кезең",
+                modalSourceTitle: "ҚМЖ / КСП құжатының бастапқы мәтіні",
+                btnClose: "Жабу",
+                // Контентные метки внутри урока
+                warmupBadge: "Білімді өзектендіру • «Ой қозғау» әдісі",
+                revealAnswerBtn: "Сыныпқа жауабын / кілтін көрсету",
+                hideAnswerBtn: "Жауабын жасыру",
+                theorySummaryTitle: "Тақырыптың негізгі түйіні",
+                flashcardsHint: "Анықтамасын көру үшін карточканы басып аударыңыз",
+                termLabel: "Термин",
+                defLabel: "Анықтамасы",
+                descriptorsBoxTitle: "Тапсырма дескрипторлары (ҚБ):",
+                quizProgress: "Сұрақ",
+                quizScore: "Дұрыс жауаптар:",
+                quizCorrectMsg: "Тамаша! Дескриптор орындалды.",
+                quizWrongMsg: "Қате. Дұрыс нұсқаға назар аударыңыз.",
+                reflectionTitle: "Сыныптың интерактивті «Бағдаршамы»",
+                reflectionSub: "Сабақ соңында кері байланыс жинау үшін оқушылармен бірге тақтадағы карточкаларды басыңыз:",
+                refGreen: "Бәрін түсіндім, басқаларға түсіндіре аламын",
+                refYellow: "Негізгісін түсіндім, бірақ сұрақтарым бар",
+                refRed: "Тақырып қиын, мұғалімнің көмегі керек",
+                refReset: "Дауыстарды нөлдеу",
+                timerDone: "Уақыт аяқталды! Тексеруге көшеміз.",
+                errEmptyText: "ҚМЖ мәтінін енгізіңіз немесе файл жүктеңіз.",
+                errFileRead: "Файлды оқу мүмкін болмады. Дұрыс .docx құжаты екеніне көз жеткізіңіз."
+            }
+        };
+
+        // =========================================================================
+        // 2. ВСТРОЕННЫЕ ДЕМО-ПРЕСЕТЫ КСП / ҚМЖ (Для 100% надежности на конкурсе)
+        // =========================================================================
+        const DEMO_PRESETS = {
+            ru_bio: {
+                rawText: `КРАТКОСРОЧНЫЙ ПЛАН УРОКА (КСП)
+Предмет: Биология | Класс: 8
+Тема урока: Строение и функции сердца человека.
+Цели обучения: 8.1.3.1 описывать строение сердца и кровеносных сосудов у животных и человека.
+Ход урока:
+1. Начало урока (Вызов, 5 мин): Проблемный вопрос классу: «Сердце человека размером примерно с его кулак, но за сутки оно перекачивает около 7000 литров крови и работает без остановки всю жизнь. За счет каких особенностей строения сердце не устает?»
+2. Середина урока (Осмысление, 15 мин): Изучение 4-камерного строения сердца (правое и левое предсердия, правый и левый желудочки), клапанного аппарата (створчатые и полулунные клапаны) и слоев стенки сердца (эпикард, миокард, эндокард).
+3. Закрепление и ФО (15 мин): Тестовые задания.
+Дескрипторы:
+- Определяет камеры сердца и их функции;
+- Различает виды клапанов сердца;
+- Объясняет роль миокарда в сокращении сердца.
+4. Конец урока (Рефлексия, 5 мин): Прием «Светофор».`,
+                lessonData: {
+                    title: "Строение и функции сердца человека",
+                    subject: "Биология • 8 класс",
+                    objectives: "8.1.3.1 описывать строение сердца и кровеносных сосудов у животных и человека.",
+                    stage1: {
+                        hookQuestion: "Сердце человека размером всего с его кулак, но за сутки оно перекачивает около 7 000 литров крови и работает без остановки всю жизнь. За счет каких особенностей строения сердце не устает?",
+                        hookHint: "Ключ к ответу: Сердечный цикл состоит из фаз сокращения (систола) и расслабления (диастола). В состоянии покоя сердце отдыхает почти половину времени цикла, а сердечная мышца (миокард) обладает свойством автоматия и обильно снабжается кровью через коронарные сосуды."
+                    },
+                    stage2: {
+                        summary: "Сердце человека — полый мышечный орган, разделенный сплошной перегородкой на правую (венозную) и левую (артериальную) половины. Состоит из 4 камер: двух предсердий и двух желудочков. Односторонний ток крови обеспечивают створчатые и полулунные клапаны.",
+                        flashcards: [
+                            { term: "Миокард", definition: "Средний, самый мощный мышечный слой стенки сердца, обеспечивающий его ритмичные сокращения." },
+                            { term: "Створчатые клапаны", definition: "Клапаны между предсердиями и желудочками (двустворчатый слева, трехстворчатый справа), препятствующие обратному току крови в предсердия." },
+                            { term: "Автоматия сердца", definition: "Способность сердца ритмически сокращаться под влиянием импульсов, возникающих в нем самом." },
+                            { term: "Перикард", definition: "Околосердечная соединительнотканная сумка, уменьшающая трение сердца при сокращениях." }
+                        ]
+                    },
+                    stage3: {
+                        descriptors: [
+                            "Определяет камеры сердца и направление движения крови;",
+                            "Различает функции створчатых и полулунных клапанов;",
+                            "Объясняет особенности строения мышечного слоя сердца."
+                        ],
+                        questions: [
+                            {
+                                q: "Какая камера сердца имеет наиболее толстую мышечную стенку, так как выталкивает кровь в большой круг кровообращения?",
+                                options: ["Правое предсердие", "Левый желудочек", "Правый желудочек", "Левое предсердие"],
+                                correctIndex: 1
+                            },
+                            {
+                                q: "Какую функцию выполняют полулунные клапаны сердца?",
+                                options: [
+                                    "Препятствуют возврату крови из аорты и легочной артерии в желудочки",
+                                    "Направляют кровь из предсердий в желудочки",
+                                    "Снабжают миокард кислородом",
+                                    "Уменьшают трение сердца о грудную клетку"
+                                ],
+                                correctIndex: 0
+                            },
+                            {
+                                q: "Какая кровь находится в правой половине сердца человека?",
+                                options: ["Только артериальная", "Смешанная", "Только венозная", "Насыщенная кислородом"],
+                                correctIndex: 2
+                            }
+                        ]
+                    }
+                }
+            },
+            kz_hist: {
+                rawText: `ҚЫСҚА МЕРЗІМДІ САБАҚ ЖОСПАРЫ (ҚМЖ)
+Пән: Қазақстан тарихы | Сынып: 8-сынып
+Сабақтың тақырыбы: Абылай ханның ішкі және сыртқы саясаты.
+Оқу мақсаттары: 8.3.1.2 Абылай ханның ішкі және сыртқы саясатын бағалау.
+Сабақ барысы:
+1. Сабақтың басы (Ой қозғау, 5 мин): Сұрақ: «Неліктен Бұқар жырау Абылай ханды "Үш жүздің басын қосқан хан" деп жырлаған? Екі алып империя (Ресей мен Цин) ортасында тәуелсіздікті сақтау үшін қандай дипломатия қажет болды?»
+2. Сабақтың ортасы (Мағынаны тану, 15 мин): Абылай ханның 1771 жылы Түркістанда үш жүздің ханы болып сайлануы. Орталықтандырылған мемлекет құру шаралары: билер сотын реттеу, егіншілік пен сауданы дамыту, «икемді дипломатия» саясаты.
+3. Бекіту және ҚБ (15 мин): Тест тапсырмалары.
+Дескрипторлар:
+- Абылай ханның бүкілқазақ ханы болып сайланған жылын анықтайды;
+- Ішкі саясаттағы негізгі реформаларын сипаттайды;
+- Сыртқы саясаттағы дипломатиялық шешімдерін бағалайды.
+4. Сабақтың соңы (Рефлексия, 5 мин): «Бағдаршам» әдісі.`,
+                lessonData: {
+                    title: "Абылай ханның ішкі және сыртқы саясаты",
+                    subject: "Қазақстан тарихы • 8-сынып",
+                    objectives: "8.3.1.2 Абылай ханның ішкі және сыртқы саясатын бағалау.",
+                    stage1: {
+                        hookQuestion: "Неліктен Бұқар жырау Абылай ханды «Үш жүздің басын қосқан хан» деп жырлаған? Ресей мен Цин империяларының ортасында ел тұтастығын сақтау үшін қандай дипломатия қажет болды?",
+                        hookHint: "Жауап кілті: Абылай хан «екі оттың ортасында» икемді дипломатия жүргізді: екі империямен де бейбіт сауда-дипломатиялық қатынас орната отырып, іс жүзінде Қазақ хандығының дербестігі мен аумақтық тұтастығын сақтап қалды."
+                    },
+                    stage2: {
+                        summary: "1771 жылы Түркістан қаласында үш жүздің өкілдері Абылайды бүкіл қазақтың ханы етіп сайлады. Ол хандық билікті күшейтіп, руаралық тартыстарды тоқтатты, егіншілік пен керуен саудасын дамытты және көршілес империялармен тең дәрежелі дипломатия жүргізді.",
+                        flashcards: [
+                            { term: "1771 жыл", definition: "Түркістан қаласында Қожа Ахмет Ясауи кесенесінде Абылайдың үш жүздің ханы болып ресми сайланған жылы." },
+                            { term: "Икемді дипломатия", definition: "Ресей және Цин империяларымен бір мезгілде бейбіт қатынас ұстап, ел тәуелсіздігін сақтауға бағытталған сыртқы саясат." },
+                            { term: "Бұқар жырау", definition: "Абылай ханның бас кеңесшісі, ел бірлігі мен хан саясатын жырларына арқау еткен ұлы жырау." },
+                            { term: "Ішкі саясат реформасы", definition: "Билер билігін шектеп, хан сотының рөлін арттыру, көшпелілерді егіншілікке және қолөнерге баулу." }
+                        ]
+                    },
+                    stage3: {
+                        descriptors: [
+                            "Абылай ханның үш жүздің ханы болып сайланған жылын анықтайды;",
+                            "Ханның ішкі саясаттағы орталықтандыру шараларын атайды;",
+                            "Сыртқы саясаттағы дипломатиялық бағыттарын ажыратады."
+                        ],
+                        questions: [
+                            {
+                                q: "Абылай хан қай жылы және қай қалада үш жүздің ханы болып сайланды?",
+                                options: ["1748 ж. Орынборда", "1771 ж. Түркістанда", "1781 ж. Ташкентте", "1756 ж. Семейде"],
+                                correctIndex: 1
+                            },
+                            {
+                                q: "Абылай ханның ішкі саясаттағы басты мақсаты қандай болды?",
+                                options: [
+                                    "Жекелеген сұлтандардың билігін шексіз арттыру",
+                                    "Керуен саудасына тыйым салу",
+                                    "Бір орталыққа бағынған күшті Қазақ мемлекетін құру",
+                                    "Билер сотын толығымен жою"
+                                ],
+                                correctIndex: 2
+                            },
+                            {
+                                q: "Цин империясымен қарым-қатынаста Абылай хан қандай жетістікке жетті?",
+                                options: [
+                                    "Шығыс шекарада бейбіт сауда байланыстарын орнатып, байырғы жайылымдарды қайтарды",
+                                    "Қытай әскерін Сырдарияға дейін кіргізді",
+                                    "Сауда керуендерін тоқтатты",
+                                    "Барлық бекіністерді Цин империясына берді"
+                                ],
+                                correctIndex: 0
+                            }
+                        ]
+                    }
+                }
+            }
+        };
+
+        // =========================================================================
+        // 3. СОСТОЯНИЕ ПРИЛОЖЕНИЯ (STATE)
+        // =========================================================================
+        let currentLang = 'ru';
+        let currentLesson = null;
+        let currentSourceText = '';
+        let currentGenerationMode = 'parser'; // 'ai' | 'parser'
+        let geminiApiKey = 'AQ.Ab8RN6LKc78C6Szv-dqsczMFoQQzEMhlSNz3GBl_nlmA8Er1Lw';
+        let currentStage = 0;
+        let boardScaleLevel = 0; // 0 = normal, 1 = large, 2 = xlarge
+        
+        // Состояние интерактивных элементов урока
+        let hookRevealed = false;
+        let quizAnswers = {}; // { questionIdx: selectedOptionIdx }
+        let reflectionVotes = { green: 0, yellow: 0, red: 0 };
+
+        // Таймер урока
+        let timerSeconds = 180;
+        let timerInterval = null;
+        let timerRunning = false;
+
+        // =========================================================================
+        // 4. ЛОКАЛИЗАЦИЯ (RU / ҚАЗ) И УПРАВЛЕНИЕ GEMINI API КЛЮЧОМ
+        // =========================================================================
+        function setLanguage(lang) {
+            if (!I18N[lang]) return;
+            currentLang = lang;
+            const dict = I18N[lang];
+
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (dict[key]) el.textContent = dict[key];
+            });
+
+            const btnRu = document.getElementById('langRu');
+            const btnKz = document.getElementById('langKz');
+            if (lang === 'ru') {
+                btnRu.className = "px-3 py-1 text-xs sm:text-sm font-semibold rounded-lg transition-all bg-white text-brand-600 shadow-sm";
+                btnKz.className = "px-3 py-1 text-xs sm:text-sm font-semibold rounded-lg transition-all text-slate-500 hover:text-slate-800";
+            } else {
+                btnKz.className = "px-3 py-1 text-xs sm:text-sm font-semibold rounded-lg transition-all bg-white text-brand-600 shadow-sm";
+                btnRu.className = "px-3 py-1 text-xs sm:text-sm font-semibold rounded-lg transition-all text-slate-500 hover:text-slate-800";
+            }
+
+            if (currentLesson) {
+                const modeBadge = document.getElementById('generationModeBadge');
+                if (modeBadge) {
+                    modeBadge.textContent = currentGenerationMode === 'ai' ? dict.modeAi : dict.modeParser;
+                }
+                renderStageContent();
+            }
+        }
+
+        function initApiKeyState() {
+            try {
+                geminiApiKey = localStorage.getItem('ksp_live_gemini_key') || 'AQ.Ab8RN6LKc78C6Szv-dqsczMFoQQzEMhlSNz3GBl_nlmA8Er1Lw';
+            } catch (_) {
+                geminiApiKey = '';
+            }
+            updateApiStatusIndicator();
+        }
+
+        function updateApiStatusIndicator() {
+            const dot = document.getElementById('apiStatusDot');
+            if (!dot) return;
+            dot.className = geminiApiKey
+                ? "w-2 h-2 rounded-full bg-emerald-500"
+                : "w-2 h-2 rounded-full bg-amber-400";
+        }
+
+        function openApiModal() {
+            const input = document.getElementById('geminiApiKeyInput');
+            if (input) input.value = geminiApiKey;
+            document.getElementById('apiModal').classList.remove('hidden');
+        }
+
+        function closeApiModal() {
+            document.getElementById('apiModal').classList.add('hidden');
+        }
+
+        function saveGeminiApiKey() {
+            const input = document.getElementById('geminiApiKeyInput');
+            geminiApiKey = (input ? input.value : '').trim();
+            try {
+                if (geminiApiKey) localStorage.setItem('ksp_live_gemini_key', geminiApiKey);
+                else localStorage.removeItem('ksp_live_gemini_key');
+            } catch (_) {}
+            updateApiStatusIndicator();
+            closeApiModal();
+            showToast(I18N[currentLang].apiSavedToast, 'info');
+        }
+
+        function clearGeminiApiKey() {
+            geminiApiKey = '';
+            const input = document.getElementById('geminiApiKeyInput');
+            if (input) input.value = '';
+            try {
+                localStorage.removeItem('ksp_live_gemini_key');
+            } catch (_) {}
+            updateApiStatusIndicator();
+            closeApiModal();
+            showToast(I18N[currentLang].apiClearedToast, 'info');
+        }
+
+        // =========================================================================
+        // 5. ЗАГРУЗКА ФАЙЛОВ (.DOCX / .TXT), DRAG & DROP И РУЧНОЙ ВВОД
+        // =========================================================================
+        function togglePasteBox() {
+            document.getElementById('pasteContainer').classList.toggle('hidden');
+        }
+
+        function processPastedText() {
+            const text = (document.getElementById('rawKspTextarea').value || '').trim();
+            if (!text) {
+                showToast(I18N[currentLang].errEmptyText, 'error');
+                return;
+            }
+            transformKspToLesson(text);
+        }
+
+        function handleFileSelect(event) {
+            const file = event.target.files && event.target.files[0];
+            if (file) processFile(file);
+        }
+
+        const dropZone = document.getElementById('dropZone');
+        if (dropZone) {
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropZone.classList.add('border-brand-500', 'bg-brand-50/40');
+            });
+            dropZone.addEventListener('dragleave', () => {
+                dropZone.classList.remove('border-brand-500', 'bg-brand-50/40');
+            });
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('border-brand-500', 'bg-brand-50/40');
+                const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+                if (file) processFile(file);
+            });
+        }
+
+        async function processFile(file) {
+            try {
+                if (file.name.toLowerCase().endsWith('.txt')) {
+                    const txt = await file.text();
+                    if (!txt.trim()) {
+                        showToast(I18N[currentLang].errEmptyText, 'error');
+                        return;
+                    }
+                    transformKspToLesson(txt);
+                    return;
+                }
+
+                // Парсинг реального .docx файла через Mammoth.js с сохранением структуры таблиц КСП
+                const arrayBuffer = await file.arrayBuffer();
+                const [rawRes, htmlRes] = await Promise.all([
+                    mammoth.extractRawText({ arrayBuffer }),
+                    mammoth.convertToHtml({ arrayBuffer }).catch(() => ({ value: '' }))
+                ]);
+
+                let extractedText = '';
+                if (htmlRes.value) {
+                    extractedText = extractStructuredTextFromDocxHtml(htmlRes.value);
+                }
+                if (!extractedText || extractedText.length < 40) {
+                    extractedText = (rawRes.value || '').trim();
+                }
+
+                if (!extractedText) {
+                    showToast(I18N[currentLang].errEmptyText, 'error');
+                    return;
+                }
+                transformKspToLesson(extractedText);
+            } catch (err) {
+                console.error(err);
+                showToast(I18N[currentLang].errFileRead, 'error');
+            }
+        }
+
+        // Извлекает осмысленную структуру из HTML-таблиц и параграфов Word-документа КСП
+        function extractStructuredTextFromDocxHtml(htmlString) {
+            const container = document.createElement('div');
+            container.innerHTML = htmlString;
+            const blocks = [];
+
+            container.querySelectorAll('table tr').forEach(tr => {
+                const cells = Array.from(tr.querySelectorAll('th, td'))
+                    .map(td => td.innerText.replace(/\s+/g, ' ').trim())
+                    .filter(Boolean);
+                if (cells.length === 2) {
+                    blocks.push(`${cells[0]}: ${cells[1]}`);
+                } else if (cells.length > 2) {
+                    blocks.push(cells.join(' | '));
+                } else if (cells.length === 1) {
+                    blocks.push(cells[0]);
+                }
+            });
+
+            // Добавляем параграфы, находящиеся вне таблиц
+            container.querySelectorAll('p, h1, h2, h3, h4, li').forEach(el => {
+                if (!el.closest('table')) {
+                    const txt = el.innerText.replace(/\s+/g, ' ').trim();
+                    if (txt) blocks.push(txt);
+                }
+            });
+
+            return blocks.join('\n').trim();
+        }
+
+        // Запуск готового демо-пресета в 1 клик
+        function loadDemoPreset(presetKey) {
+            const preset = DEMO_PRESETS[presetKey];
+            if (!preset) return;
+
+            // Автоматически переключаем язык UI под язык пресета для красоты демонстрации
+            setLanguage(presetKey === 'kz_hist' ? 'kz' : 'ru');
+
+            showScreen('loading');
+            updateDeepLoadingUI(0, 25);
+            setTimeout(() => updateDeepLoadingUI(2, 75), 350);
+            setTimeout(() => {
+                updateDeepLoadingUI(3, 100);
+                currentSourceText = preset.rawText;
+                currentGenerationMode = 'ai';
+                startInteractiveLesson(preset.lessonData);
+            }, 750);
+        }
+
+        // Обновление визуального прогресса 4-шагового анализа
+        function updateDeepLoadingUI(activeStepIdx, percent) {
+            const dict = I18N[currentLang];
+            const bar = document.getElementById('loadingProgressBar');
+            const pctEl = document.getElementById('loadingPercent');
+            const stepTextEl = document.getElementById('loadingStepText');
+
+            if (bar) bar.style.width = `${percent}%`;
+            if (pctEl) pctEl.textContent = `${percent}%`;
+
+            const stepKeys = ['loadingStep1', 'loadingStep2', 'loadingStep3', 'loadingStep4'];
+            if (stepTextEl && dict[stepKeys[activeStepIdx]]) {
+                stepTextEl.textContent = dict[stepKeys[activeStepIdx]];
+            }
+
+            for (let i = 0; i < 4; i++) {
+                const row = document.getElementById(`aiStepItem${i}`);
+                if (!row) continue;
+                const icon = row.querySelector('.step-icon');
+                if (i < activeStepIdx) {
+                    row.className = "flex items-center gap-2.5 font-medium text-emerald-700";
+                    if (icon) {
+                        icon.className = "step-icon w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[11px]";
+                        icon.textContent = "✓";
+                    }
+                } else if (i === activeStepIdx) {
+                    row.className = "flex items-center gap-2.5 font-semibold text-brand-700";
+                    if (icon) {
+                        icon.className = "step-icon w-5 h-5 rounded-full bg-brand-600 text-white flex items-center justify-center text-[11px]";
+                        icon.textContent = String(i + 1);
+                    }
+                } else {
+                    row.className = "flex items-center gap-2.5 text-slate-400";
+                    if (icon) {
+                        icon.className = "step-icon w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[11px]";
+                        icon.textContent = String(i + 1);
+                    }
+                }
+            }
+        }
+
+        // Очистка и нормализация текста из .docx или вставки (включая склеенные строки таблиц Word)
+        function cleanAndStructureKspText(rawText) {
+            const normalized = String(rawText || '')
+                .replace(/\r\n/g, '\n')
+                .replace(/\r/g, '\n')
+                .replace(/[ \t]+/g, ' ')
+                .replace(/\n{3,}/g, '\n\n')
+                .trim();
+
+            const lines = normalized
+                .split('\n')
+                .map(l => l.replace(/^[\s•\-–—*·]+/, '').trim())
+                .filter(l => l.length > 1);
+
+            const sentences = normalized
+                .replace(/\n+/g, ' ')
+                .split(/(?<=[.!?…])\s+/)
+                .map(s => s.trim())
+                .filter(s => s.length > 12);
+
+            return { normalized, lines, sentences };
+        }
+
+        // Вызов Gemini API с экспоненциальным backoff-ретраем
+        async function callGeminiWithRetry(apiUrl, payload, maxRetries = 3) {
+            let delay = 1200;
+            for (let attempt = 0; attempt < maxRetries; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (response.status === 429 || response.status >= 500) {
+                        if (attempt < maxRetries - 1) {
+                            await new Promise(r => setTimeout(r, delay));
+                            delay *= 2;
+                            continue;
+                        }
+                    }
+                    if (!response.ok) return null;
+                    return await response.json();
+                } catch (_) {
+                    if (attempt < maxRetries - 1) {
+                        await new Promise(r => setTimeout(r, delay));
+                        delay *= 2;
+                    } else {
+                        return null;
+                    }
+                }
+            }
+            return null;
+        }
+
+        // =========================================================================
+        // 6. МНОГОЭТАПНАЯ ИИ-ТРАНСФОРМАЦИЯ КСП (Вдумчивый анализ по шагам)
+        // =========================================================================
+        async function transformKspToLesson(rawText) {
+            currentSourceText = rawText;
+            const parsed = cleanAndStructureKspText(rawText);
+            showScreen('loading');
+            updateDeepLoadingUI(0, 12);
+
+            // Определяем язык текста (казахский если есть специфические буквы ә, ғ, қ, ң, ө, ұ, ү, һ, і)
+            const isKazakhText = /[әғқңөұүһіӘҒҚҢӨҰҮҺІ]/.test(parsed.normalized);
+            if (isKazakhText && currentLang !== 'kz') setLanguage('kz');
+            if (!isKazakhText && currentLang !== 'ru') setLanguage('ru');
+
+            const targetLangName = isKazakhText ? "Kazakh (Қазақ тілі)" : "Russian (Русский язык)";
+            const docSlice = parsed.normalized.slice(0, 14000);
+            const apiKey = geminiApiKey || "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+            try {
+                // ШАГ 1: Глубокий методический разбор структуры КСП (паспорт урока, цели, этапы, задания)
+                const step1Prompt = `You are a senior Kazakhstani school methodologist. Carefully read the full short-term lesson plan (КСП / ҚМЖ) below and extract an accurate, detailed methodological breakdown in ${targetLangName}. Take your time and read every table row and task carefully.
+
+Document text:
+${docSlice}`;
+
+                const step1Payload = {
+                    contents: [{ parts: [{ text: step1Prompt }] }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                title: { type: "STRING" },
+                                subject: { type: "STRING" },
+                                grade: { type: "STRING" },
+                                objectives: { type: "STRING" },
+                                lessonStartNotes: { type: "STRING" },
+                                mainTheoryAndConcepts: { type: "STRING" },
+                                tasksAndExercises: { type: "STRING" },
+                                descriptorsAndCriteria: { type: "ARRAY", items: { type: "STRING" } }
+                            },
+                            required: ["title", "subject", "grade", "objectives", "lessonStartNotes", "mainTheoryAndConcepts", "tasksAndExercises", "descriptorsAndCriteria"]
+                        }
+                    }
+                };
+
+                const res1 = await callGeminiWithRetry(apiUrl, step1Payload, 3);
+                const text1 = res1?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!text1) throw new Error("Step 1 AI failed");
+                const blueprint = JSON.parse(text1);
+
+                // ШАГ 2: Проработка интерактивного «Вызова» и флеш-карточек ключевых терминов/понятий
+                updateDeepLoadingUI(1, 45);
+                const step2Prompt = `Based strictly on this extracted KSP/QMJ lesson blueprint in ${targetLangName}, design Stage 1 (Warm-up / Ой қозғау / Вызов) and Stage 2 (Comprehension / Осмысление).
+Rules:
+- stage1.hookQuestion: A deep, engaging classroom discussion question tied directly to the lesson topic and starting activity.
+- stage1.hookHint: A clear, pedagogically accurate answer key/explanation for the teacher to reveal to the class.
+- stage2.summary: A well-structured, student-friendly explanation (3-5 sentences) summarizing the actual core concepts/rules/facts of this lesson.
+- stage2.flashcards: Exactly 4 high-value flashcards ({ term, definition }) covering real terms, formulas, historical events, rules, or key concepts from this specific lesson.
+
+Lesson Blueprint:
+${JSON.stringify(blueprint)}`;
+
+                const step2Payload = {
+                    contents: [{ parts: [{ text: step2Prompt }] }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                stage1: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        hookQuestion: { type: "STRING" },
+                                        hookHint: { type: "STRING" }
+                                    },
+                                    required: ["hookQuestion", "hookHint"]
+                                },
+                                stage2: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        summary: { type: "STRING" },
+                                        flashcards: {
+                                            type: "ARRAY",
+                                            items: {
+                                                type: "OBJECT",
+                                                properties: {
+                                                    term: { type: "STRING" },
+                                                    definition: { type: "STRING" }
+                                                },
+                                                required: ["term", "definition"]
+                                            }
+                                        }
+                                    },
+                                    required: ["summary", "flashcards"]
+                                }
+                            },
+                            required: ["stage1", "stage2"]
+                        }
+                    }
+                };
+
+                const res2 = await callGeminiWithRetry(apiUrl, step2Payload, 3);
+                const text2 = res2?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!text2) throw new Error("Step 2 AI failed");
+                const stage1And2 = JSON.parse(text2);
+
+                // ШАГ 3: Составление заданий ФО/ҚБ (тест + дескрипторы) на базе реальных упражнений из КСП
+                updateDeepLoadingUI(2, 78);
+                const step3Prompt = `Based strictly on this lesson blueprint and tasks in ${targetLangName}, create Stage 3 (Formative Assessment / ФО / ҚБ).
+Rules:
+- descriptors: 3 clear, measurable assessment descriptors matching the KSP criteria and learning objectives.
+- questions: 3 thoughtful multiple-choice questions ({ q, options: [4 distinct plausible options], correctIndex: 0..3 }) directly testing the lesson's specific concepts, tasks, examples, or rules. Make distractors realistic (not silly placeholders) and vary correctIndex across questions.
+
+Lesson Blueprint & Tasks:
+${JSON.stringify(blueprint)}`;
+
+                const step3Payload = {
+                    contents: [{ parts: [{ text: step3Prompt }] }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                descriptors: {
+                                    type: "ARRAY",
+                                    items: { type: "STRING" }
+                                },
+                                questions: {
+                                    type: "ARRAY",
+                                    items: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            q: { type: "STRING" },
+                                            options: { type: "ARRAY", items: { type: "STRING" } },
+                                            correctIndex: { type: "INTEGER" }
+                                        },
+                                        required: ["q", "options", "correctIndex"]
+                                    }
+                                }
+                            },
+                            required: ["descriptors", "questions"]
+                        }
+                    }
+                };
+
+                const res3 = await callGeminiWithRetry(apiUrl, step3Payload, 3);
+                const text3 = res3?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!text3) throw new Error("Step 3 AI failed");
+                const stage3Data = JSON.parse(text3);
+
+                // ШАГ 4: Финальная сборка интерактивного урока
+                updateDeepLoadingUI(3, 100);
+                await new Promise(r => setTimeout(r, 350));
+
+                const subjectCombined = [blueprint.subject, blueprint.grade].filter(Boolean).join(" • ") || blueprint.subject;
+                const finalLesson = {
+                    title: blueprint.title,
+                    subject: subjectCombined,
+                    objectives: blueprint.objectives,
+                    stage1: stage1And2.stage1,
+                    stage2: stage1And2.stage2,
+                    stage3: stage3Data
+                };
+
+                if (!finalLesson.title || !finalLesson.stage2?.flashcards?.length || !finalLesson.stage3?.questions?.length) {
+                    throw new Error("Incomplete multi-step lesson");
+                }
+
+                currentGenerationMode = 'ai';
+                startInteractiveLesson(finalLesson);
+
+            } catch (_) {
+                // Содержательный локальный парсер реального текста пользователя + честное уведомление
+                const smartLesson = buildSmartTextExtractionLesson(parsed, isKazakhText);
+                currentGenerationMode = 'parser';
+                showToast(I18N[currentLang].aiFallbackNotice, 'error');
+                startInteractiveLesson(smartLesson);
+            }
+        }
+
+        // Извлекает реальные факты, тезисы, термины, дескрипторы и вопросы из текста пользователя
+        function buildSmartTextExtractionLesson(parsed, isKz) {
+            const { normalized, lines, sentences } = parsed;
+
+            const findMatchValue = (regex) => {
+                for (let i = 0; i < lines.length; i++) {
+                    if (regex.test(lines[i])) {
+                        const afterColon = lines[i].replace(/^[^:：]+[:：]\s*/, '').trim();
+                        if (afterColon && afterColon.length > 2 && afterColon.toLowerCase() !== lines[i].toLowerCase()) {
+                            return afterColon;
+                        }
+                        if (lines[i + 1] && lines[i + 1].length > 2) {
+                            return lines[i + 1];
+                        }
+                    }
+                }
+                return '';
+            };
+
+            const subjectFound = findMatchValue(/^(предмет|пән|пәні)\b/i);
+            const gradeFound = findMatchValue(/^(класс|сынып|сыныбы)\b/i);
+            const titleFound = findMatchValue(/(тема\s*урок[аи]?|сабақтың\s*тақырыбы|тақырыбы)\b/i);
+            const objectivesFound = findMatchValue(/(цел[ьи]\s*обучени[яй]|оқу\s*мақсат[тарылы]*)\b/i);
+
+            const title = (titleFound || lines[0] || (isKz ? "Сабақ жоспары" : "План урока")).slice(0, 120);
+            const subjectParts = [subjectFound, gradeFound].filter(Boolean);
+            const subject = subjectParts.length
+                ? subjectParts.join(" • ")
+                : (isKz ? "ҚМЖ мәтіні бойынша" : "По тексту КСП");
+
+            // Извлекаем реальные дескрипторы из строк с упоминанием дескрипторов или критериев
+            const descriptorLines = lines.filter(l =>
+                /(дескриптор|критери|бағалау|қалыптастырушы|умеет|называет|определяет|объясняет|применяет|анықтайды|сипаттайды|бағалайды|қолданады|түсіндіреді)/i.test(l) &&
+                l.length > 12 &&
+                !/^(дескрипторлар?|критерий[а-я]*|бағалау критерийлері)[:：]?$/i.test(l)
+            );
+
+            const descriptors = descriptorLines.length
+                ? descriptorLines.slice(0, 4).map(d => d.replace(/^(дескриптор[лар]*|критери[йя][лар]*)\s*[:：-]?\s*/i, '').trim())
+                : (sentences.slice(0, 3).length
+                    ? sentences.slice(0, 3).map(s => s.slice(0, 130))
+                    : [lines.slice(0, 2).join(" — ").slice(0, 130)]);
+
+            // Ищем в тексте вопрос или блок начала урока для этапа «Вызов / Сабақтың басы»
+            const questionSentence = sentences.find(s => s.includes('?') || /(почему|как|зачем|что такое|объясните|неліктен|қалай|неге|қандай|түсіндіріңіз)/i.test(s));
+            const earlyLines = lines.filter(l => /(начало|вызов|актуализац|сабақтың басы|ой қозғау|кіріспе)/i.test(l));
+
+            const hookQuestion = questionSentence
+                || (earlyLines[0] ? `${earlyLines[0].slice(0, 180)} — ${isKz ? "Осы кезеңде қандай негізгі сұрақтар талқыланады?" : "Какие ключевые вопросы обсуждаются на этом этапе?"}` : `${isKz ? "«" + title + "» тақырыбы бойынша негізгі ойды қалай тұжырымдар едіңіз?" : "Как вы сформулируете главную идею по теме «" + title + "»?"}`);
+
+            // Собираем содержательный конспект из реальных предложений документа
+            const contentSentences = sentences.filter(s =>
+                s.length > 20 &&
+                !/^(предмет|класс|тема|цели обучения|пән|сынып|тақырыбы|оқу мақсаттары)/i.test(s)
+            );
+            const summary = (contentSentences.slice(0, 3).join(" ") || normalized.slice(0, 420)).slice(0, 520);
+
+            // Формируем 4 флеш-карточки из реальных пар «понятие — пояснение» или содержательных строк текста
+            const flashcards = [];
+            const seenTerms = new Set();
+
+            for (const line of lines) {
+                if (flashcards.length >= 4) break;
+                const dashMatch = line.match(/^([^–—:-]{3,45})\s*[–—:-]\s*(.{12,180})$/);
+                if (dashMatch) {
+                    const term = dashMatch[1].trim();
+                    const def = dashMatch[2].trim();
+                    if (!seenTerms.has(term.toLowerCase()) && !/^(тема|цели|предмет|класс|тақырыбы|оқу мақсаты|пән|сынып)/i.test(term)) {
+                        seenTerms.add(term.toLowerCase());
+                        flashcards.push({ term, definition: def });
+                    }
+                }
+            }
+
+            // Добираем карточки из смысловых предложений текста, если тире/двоеточий меньше 4
+            for (let i = 0; i < contentSentences.length && flashcards.length < 4; i++) {
+                const s = contentSentences[i];
+                const words = s.replace(/[.,!?;:()«»"']/g, '').split(/\s+/).filter(w => w.length > 3);
+                const term = words.slice(0, 2).join(" ") || (isKz ? `Тезис ${i + 1}` : `Тезис ${i + 1}`);
+                if (!seenTerms.has(term.toLowerCase())) {
+                    seenTerms.add(term.toLowerCase());
+                    flashcards.push({ term: term.slice(0, 40), definition: s.slice(0, 190) });
+                }
+            }
+
+            // Если строк совсем мало, режем сам текст на содержательные фрагменты
+            while (flashcards.length < 4) {
+                const idx = flashcards.length;
+                const chunk = normalized.slice(idx * 90, idx * 90 + 140).trim();
+                flashcards.push({
+                    term: isKz ? `Үзінді ${idx + 1}` : `Фрагмент ${idx + 1}`,
+                    definition: chunk || title
+                });
+            }
+
+            // Строим вопросы проверки понимания на базе реальных фактов/строк из текста
+            const distractorPool = contentSentences
+                .filter(s => s.length > 15 && s.length < 130)
+                .map(s => s.slice(0, 95));
+
+            const questions = [];
+            const qSourceSentences = contentSentences.length ? contentSentences : [summary];
+
+            for (let i = 0; i < Math.min(3, qSourceSentences.length); i++) {
+                const targetFact = qSourceSentences[i].slice(0, 105);
+                const wrongOptions = distractorPool
+                    .filter(d => d !== targetFact)
+                    .slice(0, 3);
+
+                const fallbackWrongs = isKz
+                    ? ["ҚМЖ мәтінінде бұл ақпарат көрсетілмеген", "Басқа тақырыпқа қатысты мәлімет", "Тек үй тапсырмасының шарты"]
+                    : ["Данное положение не отражено в тексте КСП", "Сведения из другого раздела программы", "Только формулировка домашнего задания"];
+
+                while (wrongOptions.length < 3) {
+                    wrongOptions.push(fallbackWrongs[wrongOptions.length]);
+                }
+
+                const options = [...wrongOptions, targetFact];
+                // Ставим правильный ответ на предсказуемую, но не всегда первую позицию
+                const correctIndex = (i * 2 + 1) % 4;
+                const temp = options[correctIndex];
+                options[correctIndex] = options[3];
+                options[3] = temp;
+
+                questions.push({
+                    q: isKz
+                        ? `«${title.slice(0, 50)}» бойынша мәтіндегі қай тұжырым дұрыс?`
+                        : `Какое утверждение из загруженного КСП по теме «${title.slice(0, 50)}» является верным?`,
+                    options,
+                    correctIndex
+                });
+            }
+
+            const objectives = objectivesFound
+                || (contentSentences[0]
+                    ? contentSentences[0].slice(0, 220)
+                    : (isKz ? "Құжаттағы негізгі ұғымдар мен тапсырмаларды меңгеру." : "Освоение ключевых понятий и заданий из плана урока."));
+
+            return {
+                title,
+                subject,
+                objectives,
+                stage1: {
+                    hookQuestion,
+                    hookHint: (contentSentences[0] || lines.slice(0, 2).join(". ") || title).slice(0, 260)
+                },
+                stage2: {
+                    summary,
+                    flashcards
+                },
+                stage3: {
+                    descriptors,
+                    questions
+                }
+            };
+        }
+
+        // =========================================================================
+        // 7. ЗАПУСК И РЕНДЕРИНГ ИНТЕРАКТИВНОГО УРОКА
+        // =========================================================================
+        function startInteractiveLesson(lessonObj) {
+            currentLesson = lessonObj;
+            currentStage = 0;
+            hookRevealed = false;
+            quizAnswers = {};
+            reflectionVotes = { green: 0, yellow: 0, red: 0 };
+
+            const modeBadge = document.getElementById('generationModeBadge');
+            if (modeBadge) {
+                if (currentGenerationMode === 'ai') {
+                    modeBadge.textContent = I18N[currentLang].modeAi;
+                    modeBadge.className = "px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200";
+                } else {
+                    modeBadge.textContent = I18N[currentLang].modeParser;
+                    modeBadge.className = "px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200";
+                }
+            }
+
+            document.getElementById('lessonTitle').textContent = lessonObj.title;
+            document.getElementById('lessonSubjectBadge').textContent = lessonObj.subject;
+            document.getElementById('lessonObjectives').textContent = lessonObj.objectives;
+            document.getElementById('sourceTextContent').textContent = currentSourceText;
+
+            setTimerPreset(180);
+            showScreen('lesson');
+            switchStage(0);
+        }
+
+        function switchStage(stageIdx) {
+            if (stageIdx < 0 || stageIdx > 3) return;
+            currentStage = stageIdx;
+
+            // Обновляем стили табов этапов
+            for (let i = 0; i < 4; i++) {
+                const tab = document.getElementById(`tabStage${i}`);
+                const sub = tab.querySelector('div:first-child');
+                if (i === stageIdx) {
+                    tab.className = "stage-tab p-3 sm:p-3.5 rounded-2xl border text-left transition-all bg-brand-600 text-white border-brand-600 shadow-sm";
+                    sub.className = "text-[11px] font-semibold text-brand-100 uppercase tracking-wider";
+                } else {
+                    tab.className = "stage-tab p-3 sm:p-3.5 rounded-2xl border text-left transition-all bg-white text-slate-700 border-slate-200 hover:border-brand-300";
+                    sub.className = "text-[11px] font-semibold text-slate-400 uppercase tracking-wider";
+                }
+            }
+
+            // Точки прогресса и кнопки Вперед/Назад
+            document.querySelectorAll('.dot-ind').forEach((dot, idx) => {
+                dot.className = idx === stageIdx 
+                    ? "dot-ind w-6 h-2.5 rounded-full bg-brand-600 transition-all" 
+                    : "dot-ind w-2.5 h-2.5 rounded-full bg-slate-200 transition-all";
+            });
+
+            document.getElementById('btnPrevStage').disabled = stageIdx === 0;
+            document.getElementById('btnPrevStage').classList.toggle('opacity-40', stageIdx === 0);
+            
+            const btnNext = document.getElementById('btnNextStage');
+            if (stageIdx === 3) {
+                btnNext.classList.add('hidden');
+            } else {
+                btnNext.classList.remove('hidden');
+            }
+
+            renderStageContent();
+        }
+
+        function renderStageContent() {
+            const container = document.getElementById('stageInner');
+            const dict = I18N[currentLang];
+            container.classList.remove('fade-in');
+            void container.offsetWidth; // перезапуск анимации
+            container.classList.add('fade-in');
+
+            // ЭТАП 1: НАЧАЛО УРОКА (ВЫЗОВ)
+            if (currentStage === 0) {
+                const s1 = currentLesson.stage1;
+                container.innerHTML = `
+                    <div class="max-w-3xl mx-auto py-2">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200/80 text-xs font-bold mb-4">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18v-5.25m0 0a6.01 6.01 0 001.5-.189m-1.5.189a6.01 6.01 0 01-1.5-.189m3.75 7.478a12.06 12.06 0 01-4.5 0m3.75 2.383a14.406 14.406 0 01-3 0M14.25 18v-.192c0-.983.658-1.823 1.508-2.316a7.5 7.5 0 10-7.517 0c.85.493 1.509 1.333 1.509 2.316V18"/></svg>
+                            ${dict.warmupBadge}
+                        </span>
+
+                        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-6 sm:p-8 mb-6">
+                            <p class="text-lg sm:text-xl font-bold text-slate-900 leading-relaxed">
+                                ${escapeHtml(s1.hookQuestion)}
+                            </p>
+                        </div>
+
+                        <button onclick="toggleHookHint()" class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm shadow-sm transition inline-flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                            <span>${hookRevealed ? dict.hideAnswerBtn : dict.revealAnswerBtn}</span>
+                        </button>
+
+                        <div class="${hookRevealed ? 'block' : 'hidden'} mt-4 p-5 rounded-2xl bg-teal-50 border border-teal-200 text-slate-800 text-sm sm:text-base leading-relaxed fade-in">
+                            ${escapeHtml(s1.hookHint)}
+                        </div>
+                    </div>
+                `;
+            }
+
+            // ЭТАП 2: ОСМЫСЛЕНИЕ (КОНСПЕКТ + ИНТЕРАКТИВНЫЕ ФЛЕШ-КАРТОЧКИ)
+            else if (currentStage === 1) {
+                const s2 = currentLesson.stage2;
+                const cardsHtml = (s2.flashcards || []).map((card, i) => `
+                    <div class="flip-card h-44 sm:h-48 perspective-1000 cursor-pointer select-none" onclick="this.classList.toggle('flipped')">
+                        <div class="flip-card-inner shadow-sm">
+                            <!-- Лицевая сторона: Термин -->
+                            <div class="flip-card-front bg-white border-2 border-brand-100 hover:border-brand-400 p-5 flex flex-col justify-between transition">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600 bg-brand-50 px-2.5 py-0.5 rounded-md self-start">
+                                    ${dict.termLabel} #${i + 1}
+                                </span>
+                                <h4 class="text-base sm:text-lg font-extrabold text-slate-900 text-center my-auto">
+                                    ${escapeHtml(card.term)}
+                                </h4>
+                                <div class="text-[11px] text-slate-400 text-center flex items-center justify-center gap-1">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+                                    <span>↻</span>
+                                </div>
+                            </div>
+                            <!-- Обратная сторона: Определение -->
+                            <div class="flip-card-back bg-brand-600 text-white p-5 flex flex-col justify-between">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-brand-200 self-start">
+                                    ${dict.defLabel}
+                                </span>
+                                <p class="text-xs sm:text-sm font-medium leading-relaxed my-auto text-center">
+                                    ${escapeHtml(card.definition)}
+                                </p>
+                                <span class="text-[10px] text-brand-200 text-center">${escapeHtml(card.term)}</span>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+
+                container.innerHTML = `
+                    <div>
+                        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 mb-6">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">${dict.theorySummaryTitle}</h3>
+                            <p class="text-sm sm:text-base text-slate-800 leading-relaxed">${escapeHtml(s2.summary)}</p>
+                        </div>
+
+                        <div class="flex items-center justify-between mb-3">
+                            <p class="text-xs sm:text-sm font-semibold text-slate-600">${dict.flashcardsHint}</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            ${cardsHtml}
+                        </div>
+                    </div>
+                `;
+            }
+
+            // ЭТАП 3: ПРАКТИКА И ФО (ТЕСТ + ДЕСКРИПТОРЫ)
+            else if (currentStage === 2) {
+                const s3 = currentLesson.stage3;
+                const totalQ = s3.questions.length;
+                let correctCount = 0;
+                s3.questions.forEach((q, idx) => {
+                    if (quizAnswers[idx] === q.correctIndex) correctCount++;
+                });
+
+                const descriptorsHtml = (s3.descriptors || []).map(d => `
+                    <li class="flex items-start gap-2 text-xs sm:text-sm text-slate-700">
+                        <svg class="w-4 h-4 text-teal-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
+                        <span>${escapeHtml(d)}</span>
+                    </li>
+                `).join('');
+
+                const questionsHtml = s3.questions.map((item, qIdx) => {
+                    const selected = quizAnswers[qIdx];
+                    const isAnswered = selected !== undefined;
+
+                    const optionsHtml = item.options.map((opt, oIdx) => {
+                        let btnClass = "border-slate-200 bg-white hover:border-brand-400 hover:bg-brand-50/30 text-slate-800";
+                        let badge = `<span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0">${String.fromCharCode(65 + oIdx)}</span>`;
+
+                        if (isAnswered) {
+                            if (oIdx === item.correctIndex) {
+                                btnClass = "border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold";
+                                badge = `<span class="w-6 h-6 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center justify-center shrink-0">✓</span>`;
+                            } else if (oIdx === selected) {
+                                btnClass = "border-rose-400 bg-rose-50 text-rose-900";
+                                badge = `<span class="w-6 h-6 rounded-lg bg-rose-500 text-white text-xs font-bold flex items-center justify-center shrink-0">✕</span>`;
+                            } else {
+                                btnClass = "border-slate-100 bg-slate-50/50 text-slate-400";
+                            }
+                        }
+
+                        return `
+                            <button onclick="selectQuizOption(${qIdx}, ${oIdx})" class="w-full p-3 rounded-xl border text-left text-xs sm:text-sm transition-all flex items-center gap-3 ${btnClass}">
+                                ${badge}
+                                <span>${escapeHtml(opt)}</span>
+                            </button>
+                        `;
+                    }).join('');
+
+                    return `
+                        <div class="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/40">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold text-brand-600 uppercase">${dict.quizProgress} ${qIdx + 1} / ${totalQ}</span>
+                                ${isAnswered ? `<span class="text-xs font-semibold ${selected === item.correctIndex ? 'text-emerald-600' : 'text-rose-600'}">${selected === item.correctIndex ? dict.quizCorrectMsg : dict.quizWrongMsg}</span>` : ''}
+                            </div>
+                            <p class="font-bold text-slate-900 text-sm sm:text-base mb-3.5">${escapeHtml(item.q)}</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                ${optionsHtml}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                container.innerHTML = `
+                    <div>
+                        <!-- Блок дескрипторов и счетчика баллов -->
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-teal-50/70 border border-teal-200/80 rounded-2xl p-4 mb-6">
+                            <div>
+                                <h4 class="text-xs font-bold uppercase tracking-wider text-teal-800 mb-2">${dict.descriptorsBoxTitle}</h4>
+                                <ul class="space-y-1">${descriptorsHtml}</ul>
+                            </div>
+                            <div class="bg-white px-4 py-3 rounded-xl border border-teal-200 text-center shrink-0">
+                                <div class="text-xs text-slate-500 font-medium">${dict.quizScore}</div>
+                                <div class="text-2xl font-extrabold text-brand-600">${correctCount} / ${totalQ}</div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-4">
+                            ${questionsHtml}
+                        </div>
+                    </div>
+                `;
+            }
+
+            // ЭТАП 4: РЕФЛЕКСИЯ ("СВЕТОФОР" / "БАҒДАРШАМ")
+            else if (currentStage === 3) {
+                const totalVotes = reflectionVotes.green + reflectionVotes.yellow + reflectionVotes.red;
+                const pctGreen = totalVotes ? Math.round((reflectionVotes.green / totalVotes) * 100) : 0;
+                const pctYellow = totalVotes ? Math.round((reflectionVotes.yellow / totalVotes) * 100) : 0;
+                const pctRed = totalVotes ? Math.round((reflectionVotes.red / totalVotes) * 100) : 0;
+
+                container.innerHTML = `
+                    <div class="max-w-3xl mx-auto text-center py-2">
+                        <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 mb-2">${dict.reflectionTitle}</h3>
+                        <p class="text-xs sm:text-sm text-slate-500 mb-6">${dict.reflectionSub}</p>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                            <!-- Зеленый -->
+                            <button onclick="voteReflection('green')" class="p-5 rounded-2xl border-2 border-emerald-200 bg-emerald-50/60 hover:bg-emerald-100/80 hover:border-emerald-400 transition-all flex flex-col items-center">
+                                <div class="w-12 h-12 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xl font-extrabold shadow-sm mb-3">
+                                    ${reflectionVotes.green}
+                                </div>
+                                <span class="font-bold text-emerald-950 text-sm">${dict.refGreen}</span>
+                                <span class="text-xs font-semibold text-emerald-700 mt-1">${pctGreen}%</span>
+                            </button>
+
+                            <!-- Желтый -->
+                            <button onclick="voteReflection('yellow')" class="p-5 rounded-2xl border-2 border-amber-200 bg-amber-50/60 hover:bg-amber-100/80 hover:border-amber-400 transition-all flex flex-col items-center">
+                                <div class="w-12 h-12 rounded-full bg-amber-500 text-white flex items-center justify-center text-xl font-extrabold shadow-sm mb-3">
+                                    ${reflectionVotes.yellow}
+                                </div>
+                                <span class="font-bold text-amber-950 text-sm">${dict.refYellow}</span>
+                                <span class="text-xs font-semibold text-amber-700 mt-1">${pctYellow}%</span>
+                            </button>
+
+                            <!-- Красный -->
+                            <button onclick="voteReflection('red')" class="p-5 rounded-2xl border-2 border-rose-200 bg-rose-50/60 hover:bg-rose-100/80 hover:border-rose-400 transition-all flex flex-col items-center">
+                                <div class="w-12 h-12 rounded-full bg-rose-500 text-white flex items-center justify-center text-xl font-extrabold shadow-sm mb-3">
+                                    ${reflectionVotes.red}
+                                </div>
+                                <span class="font-bold text-rose-950 text-sm">${dict.refRed}</span>
+                                <span class="text-xs font-semibold text-rose-700 mt-1">${pctRed}%</span>
+                            </button>
+                        </div>
+
+                        <!-- Визуальная шкала прогресса -->
+                        <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex mb-5">
+                            <div style="width: ${pctGreen}%" class="bg-emerald-500 transition-all duration-300"></div>
+                            <div style="width: ${pctYellow}%" class="bg-amber-400 transition-all duration-300"></div>
+                            <div style="width: ${pctRed}%" class="bg-rose-500 transition-all duration-300"></div>
+                        </div>
+
+                        <button onclick="resetReflection()" class="text-xs font-semibold text-slate-400 hover:text-slate-700 underline transition">
+                            ${dict.refReset}
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        // Интерактивные действия внутри этапов
+        function toggleHookHint() {
+            hookRevealed = !hookRevealed;
+            renderStageContent();
+        }
+
+        function selectQuizOption(qIdx, oIdx) {
+            quizAnswers[qIdx] = oIdx;
+            renderStageContent();
+        }
+
+        function voteReflection(color) {
+            reflectionVotes[color]++;
+            renderStageContent();
+        }
+
+        function resetReflection() {
+            reflectionVotes = { green: 0, yellow: 0, red: 0 };
+            renderStageContent();
+        }
+
+        // =========================================================================
+        // 8. ИНСТРУМЕНТЫ ДОСКИ: ТАЙМЕР, МАСШТАБ, ПОЛНЫЙ ЭКРАН, МОДАЛКА
+        // =========================================================================
+        function updateTimerDisplay() {
+            const mins = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+            const secs = String(timerSeconds % 60).padStart(2, '0');
+            document.getElementById('timerDisplay').textContent = `${mins}:${secs}`;
+        }
+
+        function setTimerPreset(seconds) {
+            pauseTimer();
+            timerSeconds = seconds;
+            updateTimerDisplay();
+        }
+
+        function toggleTimer() {
+            if (timerRunning) {
+                pauseTimer();
+            } else {
+                if (timerSeconds <= 0) timerSeconds = 180;
+                timerRunning = true;
+                document.getElementById('iconPlay').classList.add('hidden');
+                document.getElementById('iconPause').classList.remove('hidden');
+                timerInterval = setInterval(() => {
+                    timerSeconds--;
+                    updateTimerDisplay();
+                    if (timerSeconds <= 0) {
+                        pauseTimer();
+                        showToast(I18N[currentLang].timerDone, 'info');
+                    }
+                }, 1000);
+            }
+        }
+
+        function pauseTimer() {
+            timerRunning = false;
+            clearInterval(timerInterval);
+            document.getElementById('iconPlay').classList.remove('hidden');
+            document.getElementById('iconPause').classList.add('hidden');
+        }
+
+        function changeBoardScale(delta) {
+            boardScaleLevel = Math.max(0, Math.min(2, boardScaleLevel + delta));
+            const lessonEl = document.getElementById('lessonScreen');
+            lessonEl.classList.remove('board-scale-normal', 'board-scale-large', 'board-scale-xlarge');
+            if (boardScaleLevel === 0) lessonEl.classList.add('board-scale-normal');
+            if (boardScaleLevel === 1) lessonEl.classList.add('board-scale-large');
+            if (boardScaleLevel === 2) lessonEl.classList.add('board-scale-xlarge');
+        }
+
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            } else {
+                document.exitFullscreen().catch(() => {});
+            }
+        }
+
+        function openSourceModal() {
+            document.getElementById('sourceModal').classList.remove('hidden');
+        }
+
+        function closeSourceModal() {
+            document.getElementById('sourceModal').classList.add('hidden');
+        }
+
+        // Навигация между экранами
+        function showScreen(screenName) {
+            document.getElementById('uploadScreen').classList.add('hidden');
+            document.getElementById('loadingScreen').classList.add('hidden');
+            document.getElementById('lessonScreen').classList.add('hidden');
+
+            const btnNew = document.getElementById('btnNewKsp');
+            if (screenName === 'lesson') {
+                btnNew.classList.remove('hidden');
+                btnNew.classList.add('inline-flex');
+            } else {
+                btnNew.classList.add('hidden');
+                btnNew.classList.remove('inline-flex');
+            }
+
+            document.getElementById(`${screenName}Screen`).classList.remove('hidden');
+        }
+
+        function resetToUpload() {
+            pauseTimer();
+            document.getElementById('fileInput').value = '';
+            showScreen('upload');
+        }
+
+        // Всплывающие уведомления (Toast)
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const bg = type === 'error' ? 'bg-rose-600' : 'bg-slate-900';
+            toast.className = `${bg} text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-lg fade-in`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.remove();
+            }, 3500);
+        }
+
+        // Безопасное экранирование HTML
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        initApiKeyState();
+    </script>
+</body>
+</html>
